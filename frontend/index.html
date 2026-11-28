@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f4f6f8" />
+    <meta name="description" content="Upload a table and prepare it for an analytical goal." />
+    <title>Table preprocessing</title>
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/tom-select@2.7.0/dist/css/tom-select.default.min.css" />
+    <link rel="stylesheet" href="/assets/style.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <section class="intro" aria-labelledby="page-title">
+        <h1 id="page-title">Prepare data for analysis</h1>
+        <p class="intro-copy">Upload a table, build or refine a plan, then apply it to a new copy.</p>
+      </section>
+
+      <section class="library" aria-labelledby="library-title">
+        <div class="library-heading">
+          <div>
+            <h2 id="library-title">Your datasets</h2>
+            <p>Saved in this browser. Deleting an entry also permanently deletes its server file.</p>
+          </div>
+          <button class="secondary-button" id="clearPageButton" type="button">Clear page</button>
+        </div>
+        <div class="library-list" id="libraryList" aria-live="polite"></div>
+        <div class="message" id="libraryMessage" role="alert" hidden></div>
+      </section>
+
+      <section class="workspace" aria-label="Preprocessing workflow">
+        <div class="workspace-head">
+          <strong>Preprocessing</strong>
+          <div class="step-marker" id="stepMarker">Step 1 of 3 · Source</div>
+        </div>
+
+        <div class="workflow">
+          <section class="pane" aria-labelledby="source-title">
+            <h2 class="section-title" id="source-title">1. Upload a table</h2>
+            <label class="drop-zone" id="dropZone" tabindex="0" for="fileInput">
+              <input class="file-input" id="fileInput" type="file" accept=".csv,.tsv,.xls,.xlsx,.json,.jsonl,.ndjson,.db,.sqlite,.sqlite3" />
+              <span class="drop-main" id="dropMain">Choose a table to begin</span>
+              <span class="drop-hint" id="dropHint">Drop it here, or <strong>browse files</strong></span>
+              <span class="supported">CSV · TSV · Excel (.xls, .xlsx) · JSON · JSON Lines · SQLite</span>
+            </label>
+            <div class="import-options" id="importOptions" hidden>
+              <p class="metadata-label">Import options for <span id="selectedFileName"></span></p>
+              <div class="context-grid" id="delimitedOptions" hidden>
+                <label class="context-field" for="separatorInput">
+                  <span>Column separator</span>
+                  <select class="context-select" id="separatorInput">
+                    <option value="">Use file default</option>
+                    <option value=",">Comma</option>
+                    <option value=";">Semicolon</option>
+                    <option value="&#9;">Tab</option>
+                    <option value=" ">Space</option>
+                    <option value="|">Pipe</option>
+                    <option value="custom">Other character</option>
+                  </select>
+                </label>
+                <label class="context-field" id="customSeparatorField" for="customSeparatorInput" hidden>
+                  <span>One separator character</span>
+                  <input class="context-input" id="customSeparatorInput" maxlength="1" />
+                </label>
+              </div>
+              <div class="context-grid" id="excelOptions" hidden>
+                <label class="context-field" for="sheetModeInput">
+                  <span>Find sheet by</span>
+                  <select class="context-select" id="sheetModeInput">
+                    <option value="name">Name</option>
+                    <option value="index">Zero-based index</option>
+                  </select>
+                </label>
+                <label class="context-field" for="sheetNameInput">
+                  <span>Sheet name or index</span>
+                  <input class="context-input" id="sheetNameInput" placeholder="Blank uses the first sheet" />
+                </label>
+              </div>
+              <div class="context-grid" id="sqliteOptions" hidden>
+                <label class="context-field" for="sqliteTableNameInput">
+                  <span>SQLite table name</span>
+                  <input class="context-input" id="sqliteTableNameInput" autocomplete="off"
+                         placeholder="Enter the exact table name" />
+                </label>
+              </div>
+              <div class="context-grid" id="numberOptions" hidden>
+                <label class="context-field" for="decimalInput">
+                  <span>Decimal marker</span>
+                  <select class="context-select" id="decimalInput">
+                    <option value="">Use default (.)</option>
+                    <option value=".">Period</option>
+                    <option value=",">Comma</option>
+                  </select>
+                </label>
+                <label class="context-field" for="thousandsInput">
+                  <span>Thousands separator</span>
+                  <select class="context-select" id="thousandsInput">
+                    <option value="">None</option>
+                    <option value=",">Comma</option>
+                    <option value=".">Period</option>
+                    <option value=" ">Space</option>
+                  </select>
+                </label>
+              </div>
+              <div class="import-actions">
+                <button class="primary-button" id="uploadSelectedButton" type="button">Upload table</button>
+                <button class="text-button" id="cancelImportButton" type="button">Cancel</button>
+              </div>
+            </div>
+            <div id="sourceMount" aria-live="polite"></div>
+            <button class="download-button report-button" id="inputReportButton" type="button" hidden>Download input report</button>
+            <div class="message" id="inputReportError" role="alert" hidden></div>
+            <p class="storage-note">Clear page keeps datasets in your library. Delete permanently removes the selected stored table.</p>
+            <div class="message" id="uploadError" role="alert" hidden></div>
+          </section>
+
+          <section class="pane" aria-labelledby="purpose-title">
+            <h2 class="section-title" id="purpose-title">2. Generate or refine a plan</h2>
+            <textarea class="purpose" id="requestInput" maxlength="2000" placeholder="Describe your goal or how to change the current plan. You can also build it manually below." aria-label="Describe your analytical purpose or plan refinements"></textarea>
+            <div class="prompt-foot"><span>Purpose, target, constraints</span><span id="charCount">0 / 2,000</span></div>
+            <div class="conversation-controls">
+              <span id="conversationStatus" role="status" aria-live="polite">Conversation: 0 turns</span>
+              <button class="text-button" id="clearConversationButton" type="button" disabled>Clear conversation</button>
+            </div>
+            <div class="prompt-examples">
+              <div class="example-label">Example requests</div>
+              <div class="example-list">
+                <button class="example" type="button" data-prompt="Prepare numeric features for regression. Use median imputation for missing numeric values, keep the target column, and do not drop rows.">Prepare features for regression, keep my target</button>
+                <button class="example" type="button" data-prompt="Prepare categorical features so I can compare outcomes across groups. Preserve every row and column.">Prepare categorical features for group comparisons</button>
+              </div>
+            </div>
+            <p class="privacy-note">The model receives conversation history, your current plan, and a limited table profile—not the full dataset.</p>
+            <button class="primary-button" id="planButton" type="button" disabled>
+              <span id="planButtonLabel">Generate / refine plan</span>
+            </button>
+          </section>
+        </div>
+
+        <details class="report-settings" id="reportSettings">
+          <summary>Report settings</summary>
+          <div class="report-settings-grid">
+            <label class="report-check" for="reportBasicStatsInput">
+              <input id="reportBasicStatsInput" type="checkbox" checked />
+              <span>Include basic statistics</span>
+            </label>
+            <label class="report-check" for="reportVisualizationsInput">
+              <input id="reportVisualizationsInput" type="checkbox" checked />
+              <span>Include visualizations</span>
+            </label>
+            <label class="context-field" for="reportDpiInput">
+              <span>Image resolution (DPI)</span>
+              <input class="context-input" id="reportDpiInput" type="number" min="1" step="1" value="200" />
+            </label>
+            <label class="context-field" for="reportThemeInput">
+              <span>Theme</span>
+              <select class="context-select" id="reportThemeInput">
+                <option value="light">Light</option>
+                <option value="dark">Dark</option>
+              </select>
+            </label>
+            <label class="report-check" for="reportShowTimeInput">
+              <input id="reportShowTimeInput" type="checkbox" checked />
+              <span>Include generated timestamp</span>
+            </label>
+          </div>
+        </details>
+
+        <section class="plan-editor" id="planEditor" aria-labelledby="plan-editor-title">
+          <div class="editor-heading">
+            <div>
+              <h2 class="section-title" id="plan-editor-title">3. Edit and apply the plan</h2>
+              <p class="editor-help" id="editorHelp">Edit steps or generate/refine a plan above. Changes are a draft and do not affect your table until you select Apply plan.</p>
+            </div>
+            <p class="draft-status" id="draftStatus" role="status" aria-live="polite">Draft · not applied</p>
+          </div>
+          <div class="context-grid plan-context">
+            <label class="context-field" for="analysisTaskInput">
+              <span>Analysis task <i>(optional)</i></span>
+              <select class="context-select" id="analysisTaskInput">
+                <option value="">Let the request decide</option>
+                <option value="regression">Regression</option>
+                <option value="classification">Classification</option>
+                <option value="clusterization">Clustering</option>
+              </select>
+            </label>
+            <label class="context-field" for="targetColumnInput">
+              <span>Target column <i>(optional)</i></span>
+              <select class="context-select" id="targetColumnInput" data-target data-placeholder="No target specified" disabled>
+                <option value="">No target specified</option>
+              </select>
+            </label>
+          </div>
+          <div class="editor-controls">
+            <label class="operation-field" for="operationSelect">
+              <span>Add a step</span>
+              <select id="operationSelect" aria-label="Choose a preprocessing operation">
+                <option value="">Choose an operation</option>
+              </select>
+            </label>
+            <button class="secondary-button" id="addStepButton" type="button">Add step</button>
+            <button class="secondary-button" id="undoButton" type="button" disabled>Undo</button>
+          </div>
+          <p class="editor-help">Column suggestions follow earlier rename, select, drop and index steps; other generated names can be typed. All columns is exclusive. Disabled steps are kept but not sent. Blank optional fields keep backend defaults. Undo restores recent plan edits until refresh or a new upload.</p>
+          <ol class="draft-steps" id="draftSteps" aria-label="Editable ordered draft steps"></ol>
+          <button class="primary-button apply-button" id="applyButton" type="button" disabled>
+            <span id="applyButtonLabel">Apply plan</span>
+          </button>
+          <div class="message" id="planError" role="alert" hidden></div>
+        </section>
+
+        <section class="results" id="results" aria-labelledby="result-title" hidden>
+          <div class="result-top">
+            <h2 class="result-heading" id="result-title">Last applied result</h2>
+            <p class="result-caption" id="resultCaption">Your source is unchanged. The prepared table is a separate dataset.</p>
+          </div>
+          <div class="result-body">
+            <div>
+              <p class="plan-label">Applied steps</p>
+              <ol class="plan-list" id="planList"></ol>
+              <p class="verification" id="verification"></p>
+            </div>
+            <aside class="result-card" aria-label="Prepared dataset and downloads">
+              <h3 class="result-card-title">Prepared table</h3>
+              <div id="resultMetadata"></div>
+              <div class="format-row">
+                <label for="formatSelect">Export as</label>
+                <select class="format-select" id="formatSelect">
+                  <option value="csv">CSV</option>
+                  <option value="tsv">TSV</option>
+                  <option value="json">JSON</option>
+                  <option value="jsonl">JSON Lines (.jsonl)</option>
+                  <option value="excel">Excel (.xlsx)</option>
+                  <option value="pickle">Pickle</option>
+                </select>
+              </div>
+              <button class="download-button" id="downloadButton" type="button"><span id="downloadLabel">Download prepared table</span></button>
+              <p class="report-context" id="outputReportContext" aria-live="polite"></p>
+              <button class="download-button report-button" id="reportButton" type="button">Download output report</button>
+              <div class="message" id="downloadError" role="alert" hidden></div>
+              <div class="message" id="reportError" role="alert" hidden></div>
+              <button class="text-button delete-button" id="deletePreparedButton" type="button">Delete prepared dataset</button>
+            </aside>
+          </div>
+          <div class="reset-row"><button class="reset-button" id="resetButton" type="button" title="Clears this page only; stored datasets remain">Clear page and start over</button></div>
+        </section>
+      </section>
+
+    </main>
+    <script src="https://cdn.jsdelivr.net/npm/tom-select@2.7.0/dist/js/tom-select.complete.min.js"></script>
+    <script type="module" src="/assets/app.js"></script>
+  </body>
+</html>
